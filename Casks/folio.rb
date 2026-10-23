@@ -1,12 +1,23 @@
 cask "folio" do
-  version "0.4.7"
-  sha256 "d97b9f103aaa645b44d872505a2eb25f42e060812779b3d1b8bea65d300d56a1"
+  version "0.4.8"
+  sha256 "fd3d532160ce36abff881b5a3d7bd425b36a387b5d1c12b63f1999e90bf391ea"
 
   url "https://github.com/lulu-loopp/folio-terminal/releases/download/v#{version}-preview/Folio-#{version}-macos-arm64.dmg"
   name "Folio"
-  desc "Terminal that typesets formulas where a command prints them, with files previewed beside the prompt"
+  desc "Typesets formulas in terminal output and previews files beside the prompt"
   homepage "https://github.com/lulu-loopp/folio-terminal"
 
+  livecheck do
+    url :url
+    strategy :github_latest
+    regex(/^v?(\d+(?:\.\d+)+)-preview$/i)
+  end
+
+  # Folio updates itself in place from its own card (the bundle at the app
+  # target this cask recorded, replaced as a whole). With this, a plain
+  # `brew upgrade` upgrades Folio only when the bundle's own version is older
+  # than this cask's, and never puts back a version Folio has moved past.
+  auto_updates true
   depends_on arch: :arm64
   depends_on macos: :sonoma
 
@@ -19,13 +30,22 @@ cask "folio" do
   # `brew reinstall` as well, with nothing that tells them which, so Folio's
   # cleanup runs from `zap` only. A step list, not a Ruby block (Homebrew 7
   # deprecates `postflight`): `{{appdir}}` is Homebrew's token, expanded when
-  # the step runs, not Ruby interpolation.
+  # the step runs, not Ruby interpolation. The second attribute names this
+  # cask's Caskroom folder (`{{caskroom_path}}`), where Folio reads which app
+  # Homebrew installed before it updates one in place.
   postflight_steps do
     run "/usr/bin/xattr",
         args: [
           "-w",
           "io.github.lulu-loopp.folio.install",
           '{"v":1,"manager":"homebrew","uninstall_hook":false}',
+          "{{appdir}}/Folio.app",
+        ]
+    run "/usr/bin/xattr",
+        args: [
+          "-w",
+          "io.github.lulu-loopp.folio.caskroom",
+          "{{caskroom_path}}",
           "{{appdir}}/Folio.app",
         ]
   end
